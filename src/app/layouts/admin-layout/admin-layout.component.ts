@@ -42,7 +42,7 @@ import { AuthService } from '../../core/services/auth.service';
               </div>
               <div>
                 <p class="text-sm font-medium text-white">{{ currentUser()?.firstName }} {{ currentUser()?.lastName }}</p>
-                <p class="text-xs text-slate-400">{{ currentUser()?.roleId }}</p>
+                <p class="text-xs text-slate-400">{{ currentUser()?.role_name ?? currentUser()?.roleName ?? currentUser()?.roleId }}</p>
               </div>
             </div>
             <button (click)="logout()" class="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10">
@@ -91,7 +91,7 @@ export class AdminLayoutComponent {
     return this.auth.getCurrentUser();
   }
 
-  readonly navigation = [
+  private readonly allNavigation = [
     { path: '/admin/dashboard', label: 'Dashboard', icon: '◫' },
     { path: '/admin/orders', label: 'Orders', icon: '🧾' },
     { path: '/admin/products', label: 'Products', icon: '🍽️' },
@@ -103,6 +103,24 @@ export class AdminLayoutComponent {
     // { path: '/admin/movies', label: 'Movies', icon: '🎬' },
 
   ];
+
+  get navigation() {
+    const roleName = (this.currentUser()?.role_name ?? this.currentUser()?.roleName ?? '')
+      .trim()
+      .toLowerCase();
+
+    if (roleName === 'admin') {
+      return this.allNavigation;
+    }
+
+    if (roleName === 'kitchen') {
+      return this.allNavigation.filter((item) =>
+        ['/admin/products', '/admin/orders'].includes(item.path)
+      );
+    }
+
+    return [];
+  }
 
   initials(): string {
     const user = this.auth.getCurrentUser();

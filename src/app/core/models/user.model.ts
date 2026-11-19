@@ -6,6 +6,7 @@ export interface User {
   lastName: string;
   roleId: string;
   roleName?: string;
+  role_name?: string;
   isActive?: boolean;
   status?: 'active' | 'inactive' | 'pending';
   avatar?: string;
