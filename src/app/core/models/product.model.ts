@@ -23,6 +23,17 @@ export interface Product {
   stock: number;
 }
 
+export interface ProductListQuery {
+  page: number;
+  limit: number;
+  search?: string;
+}
+
+export interface ProductListResponse {
+  data: Product[];
+  total: number;
+}
+
 export interface ProductCreatePayload {
   categoryId: string;
   name: string;

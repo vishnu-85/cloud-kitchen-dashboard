@@ -147,17 +147,11 @@ export class ProductCreateComponent implements OnInit {
 
   private loadProduct(id: string): void {
     this.isLoadingProduct.set(true);
-    this.productsService.getAll().subscribe({
+    this.productsService.getById(id).subscribe({
       next: (response) => {
-        const envelope = response as unknown as { data?: Product[] };
-        const products = envelope.data ?? response;
-        const product = products.find((item) => item._id === id);
+        const product = 'data' in response ? response.data : response;
         this.isLoadingProduct.set(false);
-        if (product) {
-          this.populateForm(product);
-        } else {
-          this.errorMessage.set('Product not found. Return to the products list and try again.');
-        }
+        this.populateForm(product);
       },
       error: () => {
         this.isLoadingProduct.set(false);

@@ -1,8 +1,20 @@
 <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
     <div class="mb-4 flex items-center justify-between">
         <h3 class="text-xl font-semibold text-slate-900">Products</h3>
-        <div class="flex gap-2">
-            <a routerLink="/admin/products/create" class="rounded-xl bg-orange-600 px-3 py-2 text-sm font-medium text-white hover:bg-orange-700">Create product</a>
+        <div class="flex gap-2 items-baseline">
+            <div class="min-w-60 flex-1">
+                <label for="product-name-search" class="sr-only">Search products by name</label>
+                <input
+                    #searchInput
+                    id="product-name-search"
+                    type="search"
+                    [value]="searchTerm"
+                    (input)="onSearchInput(searchInput.value)"
+                    placeholder="Search products by name"
+                    class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-400"
+                />
+            </div>
+            <button class="rounded-xl bg-orange-600 px-3 py-2 text-sm font-medium text-white hover:bg-orange-700"><a routerLink="/admin/products/create">Create Product</a></button>
             <button class="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700"
                 (click)="downloadTemplate()">Export Template</button>
             <input type="file" accept=".xlsx,.xls,.csv" (change)="onFileSelected($event)" class="hidden" #fileInput />
@@ -10,6 +22,14 @@
                 (click)="fileInput.click()">Import Products</button>
         </div>
     </div>
+
+ 
+
+    @if (errorMessage) {
+        <p class="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+            {{ errorMessage }}
+        </p>
+    }
 
     <div class="overflow-x-auto">
         <table class="min-w-full text-left text-sm">
@@ -23,45 +43,87 @@
                 </tr>
             </thead>
             <tbody>
-                @for (product of products(); track product.name) {
-                <tr class="border-t border-slate-200">
-                    <td class="px-4 py-3 align-top"> <img [src]="product.image" alt="{{ product.name }}"
-                            class="h-10 w-10 rounded-full object-cover" /></td>
+                @if (loading && products().length === 0) {
+                    <tr>
+                        <td [attr.colspan]="displayColumns.length + 2" class="px-4 py-8 text-center text-slate-600" role="status">
+                            Loading products...
+                        </td>
+                    </tr>
+                } @else if (products().length === 0) {
+                    <tr>
+                        <td [attr.colspan]="displayColumns.length + 2" class="px-4 py-8 text-center text-slate-600">
+                            No products found.
+                        </td>
+                    </tr>
+                } @else {
+                    @for (product of products(); track product._id) {
+                    <tr class="border-t border-slate-200">
+                        <td class="px-4 py-3 align-top">
+                            <img [src]="product.image" alt="{{ product.name }}" class="h-10 w-10 rounded-full object-cover" />
+                        </td>
 
-                    @for(col of columns; track col) {
-                        @if(col != 'isAvailable' && col != 'action' && col != 'categoryId'){
-                        <td class="px-4 py-3 align-top">
-                           @if(col == "description"){ <span class="" style="width: 400px; display: inline-block;">{{ product[col] }}</span>}
-                           @if(col !== "description"){ <span class="truncate">{{ product[col] }}</span>}
+                        @for(col of columns; track col) {
+                            @if(col != 'isAvailable' && col != 'action' && col != 'categoryId'){
+                            <td class="px-4 py-3 align-top">
+                               @if(col == "description"){ <span class="" style="width: 400px; display: inline-block;">{{ product[col] }}</span>}
+                               @if(col !== "description"){ <span class="truncate">{{ product[col] }}</span>}
+                            </td>
+                            }
+                            @if (col == 'categoryId') {
+                                <td class="px-4 py-3 align-top">{{ product[col]?.name ?? product[col] }}</td>
+                            }
+                            @if (col == 'isAvailable') {
+                            <td class="px-4 py-3 align-top">
+                                <span class="rounded-full px-2 py-1 text-xs font-medium"
+                                    [ngClass]="product.isAvailable ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'">
+                                    {{ product.isAvailable ? 'Available' : 'Low stock' }}
+                                </span>
+                            </td>
+                            }
+                        }
+                        <td class="px-4 py-3 align-top text-right flex">
+                            <a [routerLink]="['/admin/products', product._id, 'edit']" [state]="{ product: product }"
+                                title="Edit product" [attr.aria-label]="'Edit ' + product.name"
+                                class="mr-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-orange-700 hover:bg-orange-50">
+                                <ng-icon name="heroPencilSquare" size="18" aria-hidden="true" />
+                            </a>
+                            <button type="button" (click)="deleteProduct(product._id)" title="Delete product"
+                                [attr.aria-label]="'Delete ' + product.name"
+                                class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-600 hover:bg-red-50">
+                                <ng-icon name="heroTrash" size="18" aria-hidden="true" />
+                            </button>
                         </td>
-                        }
-                        @if (col == 'categoryId') {
-                            <td class="px-4 py-3 align-top">{{ product[col]?.name ?? product[col] }}</td>
-                        }
-                        @if (col == 'isAvailable') {
-                        <td class="px-4 py-3 align-top">
-                            <span class="rounded-full px-2 py-1 text-xs font-medium"
-                                [ngClass]="product.isAvailable ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'">
-                                {{ product.isAvailable ? 'Available' : 'Low stock' }}
-                            </span>
-                        </td>
-                        }
+                    </tr>
                     }
-                    <td class="px-4 py-3 align-top text-right">
-                        <a [routerLink]="['/admin/products', product._id, 'edit']" [state]="{ product: product }"
-                            title="Edit product" [attr.aria-label]="'Edit ' + product.name"
-                            class="mr-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-orange-700 hover:bg-orange-50">
-                            <ng-icon name="heroPencilSquare" size="18" aria-hidden="true" />
-                        </a>
-                        <button type="button" (click)="deleteProduct(product._id)" title="Delete product"
-                            [attr.aria-label]="'Delete ' + product.name"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-600 hover:bg-red-50">
-                            <ng-icon name="heroTrash" size="18" aria-hidden="true" />
-                        </button>
-                    </td>
-                </tr>
                 }
             </tbody>
         </table>
+    </div>
+
+    <div class="mt-4 flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-sm text-slate-600">
+            Showing {{ firstProductNumber }} to {{ lastProductNumber }} of {{ totalProducts }} products
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+            <label for="product-page-size" class="text-sm text-slate-600">Per page</label>
+            <select id="product-page-size" [value]="pageSize" (change)="changePageSize($event)"
+                [disabled]="loading"
+                class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700">
+                @for (size of pageSizes; track size) {
+                    <option [value]="size">{{ size }}</option>
+                }
+            </select>
+            <button type="button" (click)="changePage(currentPage - 1)"
+                [disabled]="loading || currentPage <= 1"
+                class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 disabled:opacity-50">
+                Previous
+            </button>
+            <span class="px-2 text-sm text-slate-700">Page {{ currentPage }} of {{ totalPages }}</span>
+            <button type="button" (click)="changePage(currentPage + 1)"
+                [disabled]="loading || currentPage >= totalPages"
+                class="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 disabled:opacity-50">
+                Next
+            </button>
+        </div>
     </div>
 </div>

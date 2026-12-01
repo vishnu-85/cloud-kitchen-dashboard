@@ -1,8 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgIconComponent } from '@ng-icons/core';
+import { EMPTY, Subject, of, timer } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 
 import { Product } from '../../core/models/product.model';
 import { ProductsService } from '../../core/services/products.service';
@@ -16,6 +19,8 @@ import { ProductsService } from '../../core/services/products.service';
 export class ProductsComponent implements OnInit {
   private readonly service = inject(ProductsService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly productLoadRequests = new Subject<boolean>();
 
   columns:string[]=[];
   displayColumns:string[]=[];
@@ -23,6 +28,11 @@ export class ProductsComponent implements OnInit {
   loading = false;
   showForm = false;
   errorMessage = '';
+  currentPage = 1;
+  pageSize = 5;
+  totalProducts = 0;
+  searchTerm = '';
+  readonly pageSizes = [5, 10, 25, 50];
   form: FormGroup;
   
   constructor() {
@@ -41,6 +51,29 @@ export class ProductsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.productLoadRequests.pipe(
+      switchMap((debounceSearch) =>
+        (debounceSearch ? timer(300) : of(0)).pipe(
+          switchMap(() => this.service.getAll(this.buildProductQuery())),
+          catchError(() => {
+            this.errorMessage = 'Unable to load products.';
+            this.loading = false;
+            return EMPTY;
+          })
+        )
+      ),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe((response) => {
+      this.columns = Object.keys(response.data[0] || {});
+      this.columns = this.columns.filter((column) => column !== '_id' && column !== '__v');
+      this.displayColumns = this.columns.map(
+        (column) => column.charAt(0).toUpperCase() + column.slice(1)
+      );
+      this.products.set(response.data);
+      this.totalProducts = response.total;
+      this.loading = false;
+    });
+
     this.loadProducts();
   }
 
@@ -51,23 +84,10 @@ export class ProductsComponent implements OnInit {
     }
   }
 
-  loadProducts(): void {
+  loadProducts(debounceSearch = false): void {
     this.loading = true;
     this.errorMessage = '';
-    this.service.getAll().subscribe({
-      next: (data:any) => {
-        this.columns = Object.keys(data.data[0] || {});
-
-        this.columns = this.columns.filter(e=> e != "_id" &&  e != "__v")
-        this.displayColumns = this.columns.map(el => el.charAt(0).toUpperCase()+ el.slice(1))
-        this.products.set(data.data);
-        this.loading = false;
-      },
-      error: () => {
-        this.errorMessage = 'Unable to load products.';
-        this.loading = false;
-      }
-    });
+    this.productLoadRequests.next(debounceSearch);
   }
 
   save(): void {
@@ -98,6 +118,9 @@ export class ProductsComponent implements OnInit {
     this.service.remove(id).subscribe({
       next: () => {
         this.loading = false;
+        if (this.products().length === 1 && this.currentPage > 1) {
+          this.currentPage -= 1;
+        }
         this.loadProducts();
       },
       error: () => {
@@ -107,6 +130,56 @@ export class ProductsComponent implements OnInit {
     });
   }
 
+  onSearchInput(search: string): void {
+    this.searchTerm = search;
+    this.currentPage = 1;
+    this.loadProducts(true);
+  }
+
+  changePage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.currentPage) {
+      return;
+    }
+
+    this.currentPage = page;
+    this.loadProducts();
+  }
+
+  changePageSize(event: Event): void {
+    const pageSize = Number((event.target as HTMLSelectElement).value);
+    if (!this.pageSizes.includes(pageSize)) {
+      return;
+    }
+
+    this.pageSize = pageSize;
+    this.currentPage = 1;
+    this.loadProducts();
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalProducts / this.pageSize));
+  }
+
+  get firstProductNumber(): number {
+    return this.totalProducts === 0 ? 0 : (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get lastProductNumber(): number {
+    return Math.min(this.currentPage * this.pageSize, this.totalProducts);
+  }
+
+  private buildProductQuery(): {
+    page: number;
+    limit: number;
+    search?: string;
+  } {
+    const search = this.searchTerm.trim();
+    return {
+      page: this.currentPage,
+      limit: this.pageSize,
+      ...(search ? { search } : {})
+    };
+  }
 
   downloadTemplate(): void {
     this.service.downloadTemplate().subscribe({
