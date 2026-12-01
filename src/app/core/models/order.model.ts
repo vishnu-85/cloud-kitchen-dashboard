@@ -1,9 +1,16 @@
+export interface OrderStatus {
+  _id: string;
+  name: string;
+  description: string;
+  isActive: boolean;  
+};
+
 export interface Order {
-  id: string;
+  _id: string;
   customerId: string;
   customer: string;
   orderNumber: string;
-  status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
+  status: OrderStatus;
   total: number;
   itemsCount: number;
   createdAt: string;

@@ -82,6 +82,12 @@ export const routes: Routes = [
           import('./features/orders/orders.component').then((m) => m.OrdersComponent)
       },
       {
+        path: 'order-statuses',
+        data: { title: 'Order Statuses' },
+        loadComponent: () =>
+          import('./features/order-status/order-status.component').then((m) => m.OrderStatusComponent)
+      },
+      {
         path: 'settings',
         data: { title: 'Settings' },
         loadComponent: () =>

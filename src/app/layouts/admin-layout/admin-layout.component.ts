@@ -94,6 +94,7 @@ export class AdminLayoutComponent {
   private readonly allNavigation = [
     { path: '/admin/dashboard', label: 'Dashboard', icon: '◫' },
     { path: '/admin/orders', label: 'Orders', icon: '🧾' },
+    { path: '/admin/order-statuses', label: 'Order Statuses', icon: '🔄' },
     { path: '/admin/products', label: 'Products', icon: '🍽️' },
     { path: '/admin/categories', label: 'Categories', icon: '📚' },
     { path: '/admin/users', label: 'Users', icon: '👥' },

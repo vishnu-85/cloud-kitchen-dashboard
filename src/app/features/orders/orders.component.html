@@ -4,18 +4,36 @@
     <button class="rounded-xl bg-slate-900 px-3 py-2 text-sm font-medium text-white">Dispatch queue</button>
   </div>
   <div class="space-y-3">
-    @for (order of orders(); track order.id) {
+    @for (order of orders(); track order._id) {
       <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <p class="text-sm font-medium text-slate-500">Order #{{ order.id }}</p>
+          <p class="text-sm font-medium text-slate-500">Order #{{ order._id }}</p>
           <p class="mt-1 text-lg font-semibold text-slate-900">{{ order.customer }}</p>
         </div>
         <div class="flex items-center gap-3">
           <span class="text-sm text-slate-600">{{ order.items }} items</span>
           <span class="text-sm font-medium text-slate-900">${{ order.total }}</span>
-          <span class="rounded-full px-2.5 py-1 text-xs font-medium" [ngClass]="getStatusClass(order.status)">{{ order.status }}</span>
+          <label class="sr-only" [for]="'order-status-' + order._id">Update status for order #{{ order._id }}</label>
+          <select
+            [id]="'order-status-' + order._id"
+            [value]="order.status._id"
+            [disabled]="updatingOrderIds().has(order._id) || !statuses().length"
+            (change)="updateStatus(order._id, $event)"
+            class="rounded-full border-0 px-2.5 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-orange-500"
+            [ngClass]="getStatusClass(order.status.name)"
+          >
+            @for (status of statuses(); track status._id) {
+              <option [value]="status._id">{{ status.name }}</option>
+            }
+          </select>
         </div>
       </div>
     }
   </div>
+  @if (errorMessage) {
+    <p class="mt-4 text-sm text-red-600" role="alert">{{ errorMessage }}</p>
+  }
+  @if (statusErrorMessage) {
+    <p class="mt-4 text-sm text-red-600" role="alert">{{ statusErrorMessage }}</p>
+  }
 </div>
